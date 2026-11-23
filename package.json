@@ -1,0 +1,26 @@
+{
+  "name": "aoc2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Advent of Code 2026 solutions",
+  "type": "module",
+  "imports": {
+    "#runner": "./runner/index.ts"
+  },
+  "scripts": {
+    "start": "node runner/cli.ts day",
+    "readme": "node runner/cli.ts readme",
+    "typecheck": "tsc",
+    "format": "prettier -w ."
+  },
+  "author": "Samuel",
+  "license": "ISC",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,68 @@
+[![AoC](https://badgen.net/badge/AoC/2026/blue)](https://adventofcode.com/2026)
+[![Node](https://badgen.net/badge/Node/v24+/blue)](https://nodejs.org/en/download/)
+![Language](https://badgen.net/badge/Language/TypeScript/blue)
+
+# 🎄 Advent of Code 2026 🎄
+
+## Solutions
+
+<!--SOLUTIONS-->
+
+![Day 01](https://badgen.net/badge/01/%E2%98%86%E2%98%86/gray)
+![Day 02](https://badgen.net/badge/02/%E2%98%86%E2%98%86/gray)
+![Day 03](https://badgen.net/badge/03/%E2%98%86%E2%98%86/gray)
+![Day 04](https://badgen.net/badge/04/%E2%98%86%E2%98%86/gray)
+![Day 05](https://badgen.net/badge/05/%E2%98%86%E2%98%86/gray)
+![Day 06](https://badgen.net/badge/06/%E2%98%86%E2%98%86/gray)
+![Day 07](https://badgen.net/badge/07/%E2%98%86%E2%98%86/gray)
+![Day 08](https://badgen.net/badge/08/%E2%98%86%E2%98%86/gray)
+![Day 09](https://badgen.net/badge/09/%E2%98%86%E2%98%86/gray)
+![Day 10](https://badgen.net/badge/10/%E2%98%86%E2%98%86/gray)
+![Day 11](https://badgen.net/badge/11/%E2%98%86%E2%98%86/gray)
+![Day 12](https://badgen.net/badge/12/%E2%98%86%E2%98%86/gray)
+
+<!--/SOLUTIONS-->
+
+_Click a badge to open that day._
+
+## Setup
+
+```bash
+pnpm install
+cp .env.example .env   # then fill in AOC_SESSION_KEY and AOC_USER_AGENT
+```
+
+## Solving a day
+
+```bash
+pnpm start 1
+```
+
+This creates `src/day01` from `src/template`, fetches the input, runs the solution and reruns it on every save. In the prompt, type `s` to send answers, `h` for help.
+
+Node 24 runs the TypeScript directly, so there is no build step. Run `pnpm typecheck` to type-check.
+
+The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](https://github.com/caderek/aocrunner) for the 12-day event (24 stars). Day 12 has a single puzzle; its second star comes with all the others.
+
+## Results
+
+<!--RESULTS-->
+
+| Day | Part 1 | Part 2 | Both |
+| --: | -----: | -----: | ---: |
+| 01 | - | - | - |
+| 02 | - | - | - |
+| 03 | - | - | - |
+| 04 | - | - | - |
+| 05 | - | - | - |
+| 06 | - | - | - |
+| 07 | - | - | - |
+| 08 | - | - | - |
+| 09 | - | - | - |
+| 10 | - | - | - |
+| 11 | - | - | - |
+| 12 | - | - | - |
+
+**Stars:** 0/24 · **Total time:** 0 ms
+
+<!--/RESULTS-->
