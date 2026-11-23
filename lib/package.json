@@ -1,0 +1,8 @@
+{
+  "name": "aoc-lib",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  }
+}

@@ -1,6 +1,8 @@
 import run from "#runner"
+// Shared helpers: ints, blocks, Grid, DIRS4, bfs, dijkstra, memo, lcm, ...
+import { lines } from "#lib"
 
-const parseInput = (rawInput: string) => rawInput.split("\n")
+const parseInput = (rawInput: string) => lines(rawInput)
 
 const part1 = (rawInput: string) => {
   const input = parseInput(rawInput)

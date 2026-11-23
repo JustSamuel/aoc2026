@@ -1,9 +1,10 @@
 /**
- * Shared helpers for your solutions.
+ * Helpers specific to this year. Shared helpers live in `#lib`
+ * (aoc2026/lib): parsing, math, Grid, BFS/Dijkstra, MinHeap, memo.
  *
  * Node runs the .ts files directly, so imports use the .ts extension:
  *
- *   import { sum } from "../utils/index.ts"
+ *   import { myHelper } from "../utils/index.ts"
  */
 
-export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+export {}

@@ -44,6 +44,8 @@ Start a day before it unlocks (midnight US Eastern) and the runner counts down, 
 
 Node 24 runs the TypeScript directly, so there is no build step. Run `pnpm typecheck` to type-check and `pnpm test` to test the runner.
 
+Shared helpers (parsing, math, `Grid`, BFS/Dijkstra, `MinHeap`, `memo`) live in [`lib/`](lib) and are imported as `#lib`.
+
 The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](https://github.com/caderek/aocrunner) for the 12-day event (24 stars). Day 12 has a single puzzle; its second star comes with all the others.
 
 ## Results

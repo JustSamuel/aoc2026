@@ -5,14 +5,15 @@
   "description": "Advent of Code 2026 solutions",
   "type": "module",
   "imports": {
-    "#runner": "./runner/index.ts"
+    "#runner": "./runner/index.ts",
+    "#lib": "./lib/index.ts"
   },
   "scripts": {
     "start": "node runner/cli.ts day",
     "readme": "node runner/cli.ts readme",
     "typecheck": "tsc",
     "format": "prettier -w .",
-    "test": "node --test runner/*.test.ts"
+    "test": "node --test runner/*.test.ts lib/*.test.ts"
   },
   "author": "Samuel",
   "license": "ISC",
