@@ -1,3 +1,4 @@
+import { styleText } from "node:util"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
@@ -86,13 +87,24 @@ test("grid", () => {
     [0, 1],
   ])
   assert.equal(g.neighbors([1, 1], DIRS8).length, 8)
-  assert.equal(g.rotate().toString(), "..#\nE..\n#.S")
-  assert.equal(g.transpose().toString(), "#..\n..E\nS.#")
+  assert.equal(g.rotate().toString(), ". . #\nE . .\n# . S")
+  assert.equal(g.transpose().toString(), "# . .\n. . E\nS . #")
 
   const copy = g.clone()
   copy.set([0, 0], "@")
   assert.equal(g.get([0, 0]), "#")
-  assert.equal(Grid.filled(2, 1, 0).toString(), "00")
+  assert.equal(Grid.filled(2, 1, 0).toString(), "0 0")
+})
+
+test("grid toString pads columns and marks cells", () => {
+  const g = new Grid([
+    [1, 100],
+    [20, 3],
+  ])
+  assert.equal(g.toString(), " 1 100\n20   3")
+
+  const marked = g.toString(String, (v) => (v > 50 ? "red" : undefined))
+  assert.equal(marked, " 1 " + styleText("red", "100") + "\n20   3")
 })
 
 test("heap pops in priority order", () => {

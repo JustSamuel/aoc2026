@@ -1,4 +1,7 @@
+import { styleText } from "node:util"
 import { lines } from "./parse.ts"
+
+type Style = Parameters<typeof styleText>[0]
 
 /** [x, y], with y growing downwards like the puzzle text. */
 export type Point = readonly [x: number, y: number]
@@ -162,7 +165,37 @@ export class Grid<T = string> {
     return t
   }
 
-  toString(show: (v: T) => string = String) {
-    return this.cells.map((row) => row.map(show).join("")).join("\n")
+  /**
+   * Cells separated by a space, every column padded to its widest cell
+   * (numbers right-aligned, the rest left-aligned).
+   *
+   * `mark` returns a style for cells to highlight, e.g.
+   * `(v) => v > 9 ? "red" : undefined` or `["bold", "green"]`.
+   */
+  toString(
+    show: (v: T) => string = String,
+    mark?: (v: T, p: Point) => Style | undefined,
+  ) {
+    const shown = this.cells.map((row) => row.map((v) => show(v)))
+    const widths = Array.from({ length: this.width }, (_, x) =>
+      Math.max(...shown.map((row) => (row[x] ?? "").length)),
+    )
+
+    return this.cells
+      .map((row, y) =>
+        row
+          .map((v, x) => {
+            const text = shown[y][x]
+            const padded =
+              typeof v === "number"
+                ? text.padStart(widths[x])
+                : text.padEnd(widths[x])
+            const style = mark?.(v, [x, y])
+            return style ? styleText(style, padded) : padded
+          })
+          .join(" ")
+          .trimEnd(),
+      )
+      .join("\n")
   }
 }
