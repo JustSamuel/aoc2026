@@ -48,6 +48,7 @@ const replaceSection = (readme: string, tag: string, body: string) =>
   )
 
 export const updateReadme = () => {
+  if (!fs.existsSync("README.md")) return
   const config = readConfig()
   let readme = fs.readFileSync("README.md", "utf8")
 

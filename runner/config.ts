@@ -13,6 +13,7 @@ export type DayState = { part1: PartState; part2: PartState }
 
 export type Config = {
   year: number
+  blockedUntil?: number
   days: DayState[]
 }
 

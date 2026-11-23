@@ -3,9 +3,9 @@ import path from "node:path"
 import { spawn, type ChildProcess } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
 import { createInterface } from "node:readline/promises"
-import { fetchInput, submitAnswer, unlockTime } from "./api.ts"
-import { readConfig, saveConfig, type Config } from "./config.ts"
-import { updateReadme } from "./readme.ts"
+import { fetchInput, unlockTime } from "./api.ts"
+import { readConfig, type Config } from "./config.ts"
+import { sendPart } from "./send.ts"
 import { dedent, formatDuration, pad2, paint } from "./util.ts"
 
 const key = (k: string) => paint(["bold", "magenta"], k)
@@ -143,63 +143,11 @@ const dev = async (dayArg: string | undefined) => {
 
   process.on("exit", stopSolution)
 
-  const send = async (cfg: Config, part: 1 | 2) => {
+  const send = (cfg: Config, part: 1 | 2) => {
     console.log(`\nPart ${part}:`)
-    const state = cfg.days[day - 1][part === 1 ? "part1" : "part2"]
-
-    if (state.solved) {
-      console.log(paint("green", "Already solved."))
-      return true
-    }
-
-    if (state.result === null) {
-      if (part === 2 && day === lastDay) {
-        console.log(
-          paint(
-            "gray",
-            `Day ${day} has one puzzle. Collect the final star on the site.`,
-          ),
-        )
-      } else {
-        console.log(paint("yellow", "No answer, skipping."))
-      }
-      return false
-    }
-
-    if (state.attempts.includes(state.result)) {
-      console.log(paint("yellow", "You already tried this answer, skipping."))
-      return false
-    }
-
-    let answer = state.result
-
-    if (answer.includes("\n")) {
-      console.log(
-        paint(
-          "yellow",
-          "The answer is multiline art. Read it and type the real answer.",
-        ),
-      )
-      answer = (await rl.question("Answer (empty to skip): ")).trim()
-      if (answer === "") {
-        console.log(paint("yellow", "Skipping."))
-        return false
-      }
-    }
-
-    const status = await submitAnswer(cfg.year, day, part, answer)
-
-    if (status === "solved") {
-      state.solved = true
-      state.result = answer
-    } else if (status === "wrong") {
-      state.attempts.push(answer)
-    }
-
-    saveConfig(cfg)
-    if (status === "solved") updateReadme()
-
-    return status === "solved"
+    return sendPart(cfg, day, part, {
+      promptAnswer: () => rl.question("Answer (empty to skip): "),
+    })
   }
 
   /** Returns false when the prompt is shown later (after a run). */

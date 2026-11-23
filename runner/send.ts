@@ -1,0 +1,129 @@
+import { submitAnswer } from "./api.ts"
+import { saveConfig, type Config } from "./config.ts"
+import { updateReadme } from "./readme.ts"
+import { formatDuration, paint } from "./util.ts"
+
+export type SendOptions = {
+  auto?: boolean
+  promptAnswer?: () => Promise<string>
+}
+
+export const sendPart = async (
+  config: Config,
+  day: number,
+  part: 1 | 2,
+  options: SendOptions = {},
+): Promise<boolean> => {
+  const dayState = config.days[day - 1]
+  const state = part === 1 ? dayState.part1 : dayState.part2
+  const lastDay = config.days.length
+
+  if (state.solved) {
+    if (!options.auto) console.log(paint("green", "Already solved."))
+    return true
+  }
+
+  if (part === 2 && day === lastDay) {
+    console.log(
+      paint(
+        "gray",
+        `Day ${day} has one puzzle. Collect the final star on the site.`,
+      ),
+    )
+    return false
+  }
+
+  if (part === 2 && !dayState.part1.solved) {
+    console.log(paint("yellow", "Part 1 is not solved yet, skipping part 2."))
+    return false
+  }
+
+  if (state.result === null || state.result === "") {
+    if (!options.auto || state.result === "") {
+      console.log(paint("yellow", "No answer, skipping."))
+    }
+    return false
+  }
+
+  if (state.attempts.includes(state.result)) {
+    console.log(paint("yellow", "You already tried this answer, skipping."))
+    return false
+  }
+
+  const remaining = (config.blockedUntil ?? 0) - Date.now()
+  if (remaining > 0) {
+    console.log(paint("red", `You have to wait ${formatDuration(remaining)}.`))
+    return false
+  }
+  if (config.blockedUntil !== undefined) {
+    delete config.blockedUntil
+    saveConfig(config)
+  }
+
+  let answer = state.result
+
+  if (answer.includes("\n")) {
+    if (!options.promptAnswer) {
+      console.log(
+        paint(
+          "yellow",
+          "Multiline answer: read it above and press s to type the real answer.",
+        ),
+      )
+      return false
+    }
+
+    console.log(
+      paint(
+        "yellow",
+        "The answer is multiline art. Read it and type the real answer.",
+      ),
+    )
+    answer = (await options.promptAnswer()).trim()
+    if (answer === "") {
+      console.log(paint("yellow", "Skipping."))
+      return false
+    }
+    if (state.attempts.includes(answer)) {
+      console.log(paint("yellow", "You already tried this answer, skipping."))
+      return false
+    }
+  }
+
+  if (options.auto) {
+    console.log(paint("gray", `Submitting part ${part}...`))
+  }
+
+  process.send?.("submitting")
+  try {
+    const { status, waitMs } = await submitAnswer(
+      config.year,
+      day,
+      part,
+      answer,
+    )
+
+    if (status === "solved") {
+      state.solved = true
+      state.result = answer
+      delete config.blockedUntil
+      saveConfig(config)
+      updateReadme()
+      return true
+    }
+
+    if (status === "wrong" && !state.attempts.includes(answer)) {
+      state.attempts.push(answer)
+    }
+    if (waitMs > 0) {
+      config.blockedUntil = Date.now() + waitMs
+    }
+    if (status === "wrong" || waitMs > 0) {
+      saveConfig(config)
+    }
+
+    return false
+  } finally {
+    process.send?.("idle")
+  }
+}

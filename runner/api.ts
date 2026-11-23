@@ -1,7 +1,10 @@
 import fs from "node:fs"
 import { formatDuration, paint } from "./util.ts"
 
-export type SubmitStatus = "solved" | "wrong" | "error"
+export type SubmitResult = {
+  status: SubmitStatus
+  waitMs: number
+}
 
 const apiUrl = () => process.env.AOC_API ?? "https://adventofcode.com"
 
@@ -67,7 +70,7 @@ export const fetchInput = async (
   }
 }
 
-let blockedUntil = 0
+export type SubmitStatus = "solved" | "wrong" | "error"
 
 export const mainText = (html: string) =>
   (html.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "")
@@ -121,11 +124,12 @@ export const submitAnswer = async (
   day: number,
   part: 1 | 2,
   answer: string,
-): Promise<SubmitStatus> => {
-  const remaining = blockedUntil - Date.now()
-  if (remaining > 0) {
-    console.log(paint("red", `You have to wait ${formatDuration(remaining)}.`))
-    return "error"
+): Promise<SubmitResult> => {
+  if (!process.env.AOC_SESSION_KEY && !process.env.AOC_API) {
+    console.log(
+      paint("yellow", "Set AOC_SESSION_KEY in .env to submit answers."),
+    )
+    return { status: "error", waitMs: 0 }
   }
 
   let info: string
@@ -138,20 +142,20 @@ export const submitAnswer = async (
 
     if (!res.ok) {
       reportHttpError(res.status, year, day)
-      return "error"
+      return { status: "error", waitMs: 0 }
     }
 
     info = mainText(await res.text())
   } catch (e) {
     console.log(paint("red", "NETWORK ERROR"), e)
-    return "error"
+    return { status: "error", waitMs: 0 }
   }
 
   let status: SubmitStatus = "error"
 
   if (info.includes("That's the right answer")) {
     console.log(paint(["bold", "green"], `Part ${part} solved!`))
-    return "solved"
+    return { status: "solved", waitMs: 0 }
   } else if (info.includes("That's not the right answer")) {
     console.log(paint("red", "Wrong answer."), `\n\n${info}\n`)
     status = "wrong"
@@ -163,11 +167,10 @@ export const submitAnswer = async (
     console.log(paint("red", "Unknown response:"), `\n\n${info}\n`)
   }
 
-  const wait = parseWait(info)
-  if (wait > 0) {
-    blockedUntil = Date.now() + wait
-    console.log(`Next submission possible in ${formatDuration(wait)}.`)
+  const waitMs = parseWait(info)
+  if (waitMs > 0) {
+    console.log(`Next submission possible in ${formatDuration(waitMs)}.`)
   }
 
-  return status
+  return { status, waitMs }
 }
