@@ -1,11 +1,12 @@
-import { after, before, beforeEach, test } from "node:test"
+import { after, before, beforeEach, describe, test } from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import http from "node:http"
 import os from "node:os"
 import path from "node:path"
 import { readConfig, saveConfig, type Config } from "./config.ts"
-import { sendPart } from "./send.ts"
+import run from "./index.ts"
+import { autoSend, sendPart } from "./send.ts"
 
 let body = ""
 let requests = 0
@@ -118,4 +119,91 @@ test("an empty or repeated typed answer is not sent", async () => {
     false,
   )
   assert.equal(requests, 0)
+})
+
+const both = { 1: true, 2: true }
+
+test("autoSend sends part 1, then part 2 once part 1 is solved", async () => {
+  const config = makeConfig("1", "2")
+  body = "That's the right answer!"
+
+  await autoSend(config, 1, both)
+  assert.equal(requests, 2)
+  assert.equal(config.days[0].part2.solved, true)
+})
+
+test("autoSend does not send part 2 when part 1 is wrong", async () => {
+  const config = makeConfig("1", "2")
+  body = "That's not the right answer."
+
+  await autoSend(config, 1, both)
+  assert.equal(requests, 1)
+  assert.equal(config.days[0].part2.solved, false)
+})
+
+test("autoSend skips unchanged parts and multiline answers", async () => {
+  const config = makeConfig("1", "#.\n.#")
+  config.days[0].part1.solved = true
+  await autoSend(config, 1, { 1: false, 2: true })
+  assert.equal(requests, 0)
+})
+
+test("autoSend respects the cooldown", async () => {
+  const config = makeConfig("1", "2")
+  config.blockedUntil = Date.now() + 60_000
+  await autoSend(config, 1, both)
+  assert.equal(requests, 0)
+})
+
+describe("run() autosubmit", () => {
+  const solve = (answer: string, expected: string | null) => ({
+    part1: {
+      solution: () => answer,
+      tests: expected === null ? [] : [{ input: "x", expected }],
+    },
+    onlyTests: false,
+  })
+
+  const runDay = async (
+    answer: string,
+    expected: string | null,
+    auto = true,
+  ) => {
+    const dir = path.join(process.cwd(), "src", "day01")
+    fs.mkdirSync(dir, { recursive: true })
+    const input = path.join(dir, "input.txt")
+    fs.writeFileSync(input, "data")
+    saveConfig(makeConfig(null))
+    if (auto) process.env.AOC_AUTOSUBMIT = "1"
+    else delete process.env.AOC_AUTOSUBMIT
+    try {
+      await run(solve(answer, expected), input)
+    } finally {
+      delete process.env.AOC_AUTOSUBMIT
+    }
+  }
+
+  test("submits a new answer when the tests pass", async () => {
+    body = "That's the right answer!"
+    await runDay("7", "7")
+    assert.equal(requests, 1)
+    assert.equal(readConfig().days[0].part1.solved, true)
+  })
+
+  test("does not submit when a test fails", async () => {
+    await runDay("7", "8")
+    assert.equal(requests, 0)
+    assert.equal(readConfig().days[0].part1.result, "7")
+  })
+
+  test("does not submit a part without tests", async () => {
+    await runDay("7", null)
+    assert.equal(requests, 0)
+    assert.equal(readConfig().days[0].part1.result, "7")
+  })
+
+  test("does not submit outside the dev runner", async () => {
+    await runDay("7", "7", false)
+    assert.equal(requests, 0)
+  })
 })

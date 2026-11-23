@@ -107,8 +107,12 @@ const dev = async (dayArg: string | undefined) => {
   // blocks the prompt. A new run (save or "r") replaces the current one.
   let child: ChildProcess | null = null
 
+  // A rerun must never kill a run that is in the middle of a submission.
+  let submitting = false
+
   const stopSolution = () => {
     if (!child) return false
+    if (submitting) return false
     child.kill("SIGKILL")
     child = null
     return true
@@ -117,15 +121,25 @@ const dev = async (dayArg: string | undefined) => {
   let lastRunAt = 0
 
   const runSolution = () => {
+    if (submitting) {
+      console.log(paint("gray", "Submitting, run again in a moment."))
+      return
+    }
+
     lastRunAt = Date.now()
     if (stopSolution()) console.log(paint("gray", "Stopped the previous run."))
 
     console.log(paint("blue", `\n-- Day ${day} `.padEnd(40, "-") + "\n"))
 
     const proc = spawn(process.execPath, [entry], {
-      stdio: ["ignore", "inherit", "inherit"],
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
+      env: { ...process.env, AOC_AUTOSUBMIT: "1" },
     })
     child = proc
+
+    proc.on("message", (message) => {
+      submitting = message === "submitting"
+    })
 
     const slow = setTimeout(() => {
       console.log(paint("gray", "\nStill running... type k to stop it."))
@@ -135,6 +149,7 @@ const dev = async (dayArg: string | undefined) => {
     proc.on("exit", () => {
       clearTimeout(slow)
       if (proc.killed) return
+      submitting = false
       child = null
       console.log(paint("blue", "\n" + "-".repeat(39)))
       idle()
@@ -169,7 +184,13 @@ const dev = async (dayArg: string | undefined) => {
         return false
       case "k":
       case "kill":
-        console.log(stopSolution() ? "Stopped." : "Nothing is running.")
+        console.log(
+          submitting
+            ? "Submitting, not stopping that."
+            : stopSolution()
+              ? "Stopped."
+              : "Nothing is running.",
+        )
         break
       case "h":
       case "help":

@@ -127,3 +127,24 @@ export const sendPart = async (
     process.send?.("idle")
   }
 }
+
+/**
+ * Submits the parts whose answer just changed: part 1 first, then part 2
+ * once part 1 is solved. Multiline answers, the cooldown and answers that
+ * were already tried are skipped by `sendPart`.
+ */
+export const autoSend = async (
+  config: Config,
+  day: number,
+  changed: { 1: boolean; 2: boolean },
+) => {
+  const dayState = config.days[day - 1]
+
+  const solved1 = changed[1]
+    ? await sendPart(config, day, 1, { auto: true })
+    : dayState.part1.solved
+
+  if (solved1 && changed[2]) {
+    await sendPart(config, day, 2, { auto: true })
+  }
+}

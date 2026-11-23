@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { readConfig, saveConfig } from "./config.ts"
+import { autoSend } from "./send.ts"
 import { dedent, paint, toFixed } from "./util.ts"
 
 type Answer = string | number | bigint | void
@@ -30,7 +31,10 @@ export type Solutions = {
 export const sameAnswer = (result: Answer, expected: Answer) =>
   String(result) === String(expected)
 
+/** Returns true when every test passes. */
 const runTests = async (part: Part, num: 1 | 2, trim: boolean) => {
+  let allPassed = true
+
   for (const [i, { name, input, expected }] of (part.tests ?? []).entries()) {
     const result = await part.solution(trim ? dedent(input) : input)
     const label = `Part ${num}, test ${i + 1}${name ? `, ${name}` : ""}`
@@ -41,8 +45,11 @@ const runTests = async (part: Part, num: 1 | 2, trim: boolean) => {
       console.log(paint("red", `✘ ${label}`))
       console.log("\n  Result:  ", result)
       console.log("  Expected:", expected, "\n")
+      allPassed = false
     }
   }
+
+  return allPassed
 }
 
 const runPart = async (part: Part, num: 1 | 2, input: string) => {
@@ -89,8 +96,10 @@ const run = async (solutions: Solutions, inputFile?: string) => {
   const day = Number(dayMatch[1])
   const trim = solutions.trimTestInputs ?? true
 
-  if (solutions.part1) await runTests(solutions.part1, 1, trim)
-  if (solutions.part2) await runTests(solutions.part2, 2, trim)
+  const testsPassed = [
+    solutions.part1 ? await runTests(solutions.part1, 1, trim) : true,
+    solutions.part2 ? await runTests(solutions.part2, 2, trim) : true,
+  ].every(Boolean)
 
   if (solutions.onlyTests) return
 
@@ -116,15 +125,42 @@ const run = async (solutions: Solutions, inputFile?: string) => {
   const config = readConfig()
   const state = config.days[day - 1]
 
-  for (const [part, out] of [
-    [state.part1, out1],
-    [state.part2, out2],
+  const changed = { 1: false, 2: false }
+
+  for (const [n, part, out] of [
+    [1, state.part1, out1],
+    [2, state.part2, out2],
   ] as const) {
-    part.result = out?.result ?? null
+    const result = out?.result ?? null
+    changed[n] = result !== null && result !== part.result
+    part.result = result
     part.time = out?.result == null ? null : out.time
   }
 
   saveConfig(config)
+
+  // Only the dev runner opts in, so running a day by hand never submits.
+  if (process.env.AOC_AUTOSUBMIT !== "1") return
+
+  if (!testsPassed) {
+    if (changed[1] || changed[2]) {
+      console.log(paint("yellow", "\nTests failed, not submitting."))
+    }
+    return
+  }
+
+  // A part without tests is never submitted on its own, only with `s`.
+  for (const n of [1, 2] as const) {
+    const tests = solutions[`part${n}`]?.tests ?? []
+    if (changed[n] && tests.length === 0) {
+      changed[n] = false
+      console.log(
+        paint("gray", `\nPart ${n} has no tests, send it with s when ready.`),
+      )
+    }
+  }
+
+  await autoSend(config, day, changed)
 }
 
 export default run
