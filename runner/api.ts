@@ -37,10 +37,15 @@ const reportHttpError = (status: number, year: number, day: number) => {
   }
 }
 
-export const fetchInput = async (year: number, day: number, path: string) => {
+/** Returns true when the input is on disk afterwards. */
+export const fetchInput = async (
+  year: number,
+  day: number,
+  path: string,
+): Promise<boolean> => {
   if (fs.existsSync(path) && fs.statSync(path).size > 0) {
     console.log(paint("gray", `Input for day ${day} already fetched.`))
-    return
+    return true
   }
 
   try {
@@ -50,19 +55,21 @@ export const fetchInput = async (year: number, day: number, path: string) => {
 
     if (!res.ok) {
       reportHttpError(res.status, year, day)
-      return
+      return false
     }
 
     fs.writeFileSync(path, (await res.text()).replace(/\n$/, ""))
     console.log(paint("green", `Input for day ${day} saved.`))
+    return true
   } catch (e) {
     console.log(paint("red", "NETWORK ERROR"), e)
+    return false
   }
 }
 
 let blockedUntil = 0
 
-const mainText = (html: string) =>
+export const mainText = (html: string) =>
   (html.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "")
     .replace(/<[^>]+>/g, "")
     .replace(/&quot;/g, '"')
@@ -89,7 +96,7 @@ const WORDS = [
 const UNIT_MS: Record<string, number> = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }
 
 /** Parses "4m 32s left to wait" or "wait one minute" into ms. */
-const parseWait = (info: string) => {
+export const parseWait = (info: string) => {
   const spelled = info.match(
     new RegExp(`(${WORDS.join("|")}) (second|minute|hour|day)`),
   )

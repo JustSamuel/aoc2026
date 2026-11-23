@@ -11,7 +11,8 @@
     "start": "node runner/cli.ts day",
     "readme": "node runner/cli.ts readme",
     "typecheck": "tsc",
-    "format": "prettier -w ."
+    "format": "prettier -w .",
+    "test": "node --test runner/*.test.ts"
   },
   "author": "Samuel",
   "license": "ISC",

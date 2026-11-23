@@ -38,9 +38,11 @@ cp .env.example .env   # then fill in AOC_SESSION_KEY and AOC_USER_AGENT
 pnpm start 1
 ```
 
-This creates `src/day01` from `src/template`, fetches the input, runs the solution and reruns it on every save. In the prompt, type `s` to send answers, `h` for help.
+This creates `src/day01` from `src/template`, fetches the input, runs the solution and reruns it on every save. In the prompt, type `s` to send answers, `k` to stop a stuck run, `h` for help.
 
-Node 24 runs the TypeScript directly, so there is no build step. Run `pnpm typecheck` to type-check.
+Start a day before it unlocks (midnight US Eastern) and the runner counts down, fetches the input the moment it is out, and runs your solution.
+
+Node 24 runs the TypeScript directly, so there is no build step. Run `pnpm typecheck` to type-check and `pnpm test` to test the runner.
 
 The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](https://github.com/caderek/aocrunner) for the 12-day event (24 stars). Day 12 has a single puzzle; its second star comes with all the others.
 

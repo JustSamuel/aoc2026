@@ -1,21 +1,23 @@
 import fs from "node:fs"
 import path from "node:path"
-import { spawnSync } from "node:child_process"
+import { spawn, type ChildProcess } from "node:child_process"
+import { setTimeout as sleep } from "node:timers/promises"
 import { createInterface } from "node:readline/promises"
-import { fetchInput, submitAnswer } from "./api.ts"
+import { fetchInput, submitAnswer, unlockTime } from "./api.ts"
 import { readConfig, saveConfig, type Config } from "./config.ts"
 import { updateReadme } from "./readme.ts"
-import { dedent, pad2, paint } from "./util.ts"
+import { dedent, formatDuration, pad2, paint } from "./util.ts"
 
 const key = (k: string) => paint(["bold", "magenta"], k)
 
 const shortHelp = () =>
-  `${key("f")} fetch  ${key("s")} send  ${key("r")} rerun  ${key("h")} help  ${key("q")} quit`
+  `${key("f")} fetch  ${key("s")} send  ${key("r")} rerun  ${key("k")} kill  ${key("h")} help  ${key("q")} quit`
 
 const fullHelp = () => dedent`
   ${key("fetch")} ${key("f")}  fetch the input
   ${key("send")}  ${key("s")}  send the answers
   ${key("run")}   ${key("r")}  run the solution again
+  ${key("kill")}  ${key("k")}  stop the running solution
   ${key("clear")} ${key("c")}  clear the console
   ${key("help")}  ${key("h")}  show this help
   ${key("quit")}  ${key("q")}  close the runner
@@ -45,6 +47,34 @@ const scaffoldDay = (year: number, day: number, dir: string) => {
   fs.writeFileSync(path.join(dir, "README.md"), dayReadme(year, day) + "\n")
 }
 
+/**
+ * If the puzzle unlocks within a day, counts down to it, then keeps
+ * trying to fetch the input for a minute (the site can lag at midnight).
+ */
+const awaitUnlock = async (year: number, day: number, inputPath: string) => {
+  const at = unlockTime(year, day)
+  const wait = at - Date.now()
+
+  if (wait <= 0 || wait > 86_400_000) return fetchInput(year, day, inputPath)
+
+  console.log(
+    `Day ${day} unlocks at ${new Date(at).toLocaleTimeString()}. Waiting... (Ctrl+C to quit)`,
+  )
+
+  while (Date.now() < at) {
+    process.stdout.write(`\r  ${formatDuration(at - Date.now())} left   `)
+    await sleep(Math.min(1000, Math.max(at - Date.now(), 0)))
+  }
+  process.stdout.write("\n")
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await sleep(attempt === 0 ? 1000 : 5000)
+    if (await fetchInput(year, day, inputPath)) return true
+  }
+
+  return false
+}
+
 const dev = async (dayArg: string | undefined) => {
   const config = readConfig()
   const lastDay = config.days.length
@@ -61,13 +91,7 @@ const dev = async (dayArg: string | undefined) => {
 
   if (!fs.existsSync(dir)) scaffoldDay(config.year, day, dir)
 
-  await fetchInput(config.year, day, inputPath)
-
-  const runSolution = () => {
-    console.log(paint("blue", `\n-- Day ${day} `.padEnd(40, "-") + "\n"))
-    spawnSync(process.execPath, [entry], { stdio: "inherit" })
-    console.log(paint("blue", "\n" + "-".repeat(39)))
-  }
+  await awaitUnlock(config.year, day, inputPath)
 
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   rl.setPrompt(paint("cyan", "? ") + paint("gray", "› "))
@@ -78,6 +102,46 @@ const dev = async (dayArg: string | undefined) => {
     console.log("\n" + shortHelp() + "\n")
     rl.prompt()
   }
+
+  // The solution runs in its own process, so a slow or stuck one never
+  // blocks the prompt. A new run (save or "r") replaces the current one.
+  let child: ChildProcess | null = null
+
+  const stopSolution = () => {
+    if (!child) return false
+    child.kill("SIGKILL")
+    child = null
+    return true
+  }
+
+  let lastRunAt = 0
+
+  const runSolution = () => {
+    lastRunAt = Date.now()
+    if (stopSolution()) console.log(paint("gray", "Stopped the previous run."))
+
+    console.log(paint("blue", `\n-- Day ${day} `.padEnd(40, "-") + "\n"))
+
+    const proc = spawn(process.execPath, [entry], {
+      stdio: ["ignore", "inherit", "inherit"],
+    })
+    child = proc
+
+    const slow = setTimeout(() => {
+      console.log(paint("gray", "\nStill running... type k to stop it."))
+      rl.prompt()
+    }, 5000)
+
+    proc.on("exit", () => {
+      clearTimeout(slow)
+      if (proc.killed) return
+      child = null
+      console.log(paint("blue", "\n" + "-".repeat(39)))
+      idle()
+    })
+  }
+
+  process.on("exit", stopSolution)
 
   const send = async (cfg: Config, part: 1 | 2) => {
     console.log(`\nPart ${part}:`)
@@ -138,7 +202,8 @@ const dev = async (dayArg: string | undefined) => {
     return status === "solved"
   }
 
-  const handle = async (command: string) => {
+  /** Returns false when the prompt is shown later (after a run). */
+  const handle = async (command: string): Promise<boolean> => {
     switch (command.trim().toLowerCase()) {
       case "f":
       case "fetch":
@@ -153,6 +218,10 @@ const dev = async (dayArg: string | undefined) => {
       case "r":
       case "run":
         runSolution()
+        return false
+      case "k":
+      case "kill":
+        console.log(stopSolution() ? "Stopped." : "Nothing is running.")
         break
       case "h":
       case "help":
@@ -170,6 +239,7 @@ const dev = async (dayArg: string | undefined) => {
       default:
         console.log("Unknown command.")
     }
+    return true
   }
 
   // Commands run one at a time, in the order they were typed.
@@ -178,9 +248,9 @@ const dev = async (dayArg: string | undefined) => {
   rl.on("line", (line) => {
     queue = queue.then(async () => {
       busy = true
-      await handle(line)
+      const showPrompt = await handle(line)
       busy = false
-      idle()
+      if (showPrompt) idle()
     })
   })
   rl.on("close", () => queue.then(() => process.exit(0)))
@@ -192,16 +262,21 @@ const dev = async (dayArg: string | undefined) => {
       return
     }
 
+    // macOS can report changes made just before the watcher started
+    // (e.g. copying the template), so skip files older than the last run.
+    const mtime = fs.statSync(path.join("src", file), {
+      throwIfNoEntry: false,
+    })?.mtimeMs
+    if (mtime === undefined || mtime < lastRunAt) return
+
     clearTimeout(timer)
     timer = setTimeout(() => {
       console.clear()
       runSolution()
-      idle()
     }, 50)
   })
 
   runSolution()
-  idle()
 }
 
 export default dev

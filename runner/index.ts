@@ -26,12 +26,16 @@ export type Solutions = {
   onlyTests?: boolean
 }
 
+/** Answers are sent as text, so 6 and "6" are the same answer. */
+export const sameAnswer = (result: Answer, expected: Answer) =>
+  String(result) === String(expected)
+
 const runTests = async (part: Part, num: 1 | 2, trim: boolean) => {
   for (const [i, { name, input, expected }] of (part.tests ?? []).entries()) {
     const result = await part.solution(trim ? dedent(input) : input)
     const label = `Part ${num}, test ${i + 1}${name ? `, ${name}` : ""}`
 
-    if (result === expected) {
+    if (sameAnswer(result, expected)) {
       console.log(paint("green", `✔ ${label}`))
     } else {
       console.log(paint("red", `✘ ${label}`))
