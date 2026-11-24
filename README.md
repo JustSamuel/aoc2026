@@ -38,7 +38,7 @@ cp .env.example .env   # then fill in AOC_SESSION_KEY and AOC_USER_AGENT
 pnpm start 1
 ```
 
-This creates `src/day01` from `src/template`, fetches the input, runs the solution and reruns it on every save. After a run where all tests pass, a new answer is submitted automatically (multiline answers and the wait after a wrong answer are respected). In the prompt, type `s` to send answers by hand, `k` to stop a stuck run, `h` for help.
+This creates `src/day01` from `src/template`, fetches the input, runs the solution and reruns it on every save. If a test fails the real input is skipped (set `runInputOnFailure: true` to run it anyway). After a run where all tests pass, a new answer is submitted automatically (multiline answers and the wait after a wrong answer are respected). In the prompt, type `s` to send answers by hand, `k` to stop a stuck run, `h` for help.
 
 Start a day before it unlocks (midnight US Eastern) and the runner counts down, fetches the input the moment it is out, and runs your solution.
 

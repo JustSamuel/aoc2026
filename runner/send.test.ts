@@ -156,7 +156,12 @@ test("autoSend respects the cooldown", async () => {
 })
 
 describe("run() autosubmit", () => {
-  const solve = (answer: string, expected: string | null) => ({
+  const solve = (
+    answer: string,
+    expected: string | null,
+    runInputOnFailure = false,
+  ) => ({
+    runInputOnFailure,
     part1: {
       solution: () => answer,
       tests: expected === null ? [] : [{ input: "x", expected }],
@@ -168,6 +173,7 @@ describe("run() autosubmit", () => {
     answer: string,
     expected: string | null,
     auto = true,
+    runInputOnFailure = false,
   ) => {
     const dir = path.join(process.cwd(), "src", "day01")
     fs.mkdirSync(dir, { recursive: true })
@@ -177,7 +183,7 @@ describe("run() autosubmit", () => {
     if (auto) process.env.AOC_AUTOSUBMIT = "1"
     else delete process.env.AOC_AUTOSUBMIT
     try {
-      await run(solve(answer, expected), input)
+      await run(solve(answer, expected, runInputOnFailure), input)
     } finally {
       delete process.env.AOC_AUTOSUBMIT
     }
@@ -192,6 +198,16 @@ describe("run() autosubmit", () => {
 
   test("does not submit when a test fails", async () => {
     await runDay("7", "8")
+    assert.equal(requests, 0)
+  })
+
+  test("a failing test skips the real input by default", async () => {
+    await runDay("7", "8")
+    assert.equal(readConfig().days[0].part1.result, null)
+  })
+
+  test("runInputOnFailure runs the input but still does not submit", async () => {
+    await runDay("7", "8", true, true)
     assert.equal(requests, 0)
     assert.equal(readConfig().days[0].part1.result, "7")
   })

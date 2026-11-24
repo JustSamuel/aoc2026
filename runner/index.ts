@@ -25,6 +25,8 @@ export type Solutions = {
   trimTestInputs?: boolean
   /** Run tests only and skip the real input. */
   onlyTests?: boolean
+  /** Run the real input even when a test fails. Default: false. */
+  runInputOnFailure?: boolean
 }
 
 /** Answers are sent as text, so 6 and "6" are the same answer. */
@@ -102,6 +104,11 @@ const run = async (solutions: Solutions, inputFile?: string) => {
   ].every(Boolean)
 
   if (solutions.onlyTests) return
+
+  if (!testsPassed && !solutions.runInputOnFailure) {
+    console.log(paint("yellow", "\nTests failed, skipping the real input."))
+    return
+  }
 
   const file = inputFile ?? path.join(path.dirname(entry), "input.txt")
 
