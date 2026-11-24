@@ -174,12 +174,13 @@ describe("run() autosubmit", () => {
     expected: string | null,
     auto = true,
     runInputOnFailure = false,
+    stored: string | null = null,
   ) => {
     const dir = path.join(process.cwd(), "src", "day01")
     fs.mkdirSync(dir, { recursive: true })
     const input = path.join(dir, "input.txt")
     fs.writeFileSync(input, "data")
-    saveConfig(makeConfig(null))
+    saveConfig(makeConfig(stored))
     if (auto) process.env.AOC_AUTOSUBMIT = "1"
     else delete process.env.AOC_AUTOSUBMIT
     try {
@@ -192,6 +193,13 @@ describe("run() autosubmit", () => {
   test("submits a new answer when the tests pass", async () => {
     body = "That's the right answer!"
     await runDay("7", "7")
+    assert.equal(requests, 1)
+    assert.equal(readConfig().days[0].part1.solved, true)
+  })
+
+  test("submits a stored answer that was never solved", async () => {
+    body = "That's the right answer!"
+    await runDay("7", "7", true, false, "7")
     assert.equal(requests, 1)
     assert.equal(readConfig().days[0].part1.solved, true)
   })

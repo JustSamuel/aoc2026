@@ -129,7 +129,7 @@ export const sendPart = async (
 }
 
 /**
- * Submits the parts whose answer just changed: part 1 first, then part 2
+ * Submits the parts that are unsolved and have an untried answer: part 1 first, then part 2
  * once part 1 is solved. Multiline answers, the cooldown and answers that
  * were already tried are skipped by `sendPart`.
  */

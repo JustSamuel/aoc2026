@@ -139,7 +139,8 @@ const run = async (solutions: Solutions, inputFile?: string) => {
     [2, state.part2, out2],
   ] as const) {
     const result = out?.result ?? null
-    changed[n] = result !== null && result !== part.result
+    changed[n] =
+      result !== null && !part.solved && !part.attempts.includes(result)
     part.result = result
     part.time = out?.result == null ? null : out.time
   }
