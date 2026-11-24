@@ -120,6 +120,13 @@ const dev = async (dayArg: string | undefined) => {
 
   let lastRunAt = 0
 
+  // Clears the screen and the scrollback, so only the current run is visible.
+  const clearScreen = () => {
+    if (process.stdout.isTTY) process.stdout.write("\x1b[2J\x1b[3J\x1b[H")
+  }
+
+  let firstRun = true
+
   const runSolution = () => {
     if (submitting) {
       console.log(paint("gray", "Submitting, run again in a moment."))
@@ -127,7 +134,9 @@ const dev = async (dayArg: string | undefined) => {
     }
 
     lastRunAt = Date.now()
-    if (stopSolution()) console.log(paint("gray", "Stopped the previous run."))
+    stopSolution()
+    if (!firstRun) clearScreen()
+    firstRun = false
 
     console.log(paint("blue", `\n-- Day ${day} `.padEnd(40, "-") + "\n"))
 
@@ -198,7 +207,7 @@ const dev = async (dayArg: string | undefined) => {
         break
       case "c":
       case "clear":
-        console.clear()
+        clearScreen()
         break
       case "q":
       case "quit":
@@ -240,7 +249,6 @@ const dev = async (dayArg: string | undefined) => {
 
     clearTimeout(timer)
     timer = setTimeout(() => {
-      console.clear()
       runSolution()
     }, 50)
   })
