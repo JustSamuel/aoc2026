@@ -1,8 +1,11 @@
-import run from "#runner"
+// dbg(...) logs only when a run is not known to be correct.
+import run, { dbg } from "#runner"
 // Shared helpers: ints, blocks, Grid, DIRS4, bfs, dijkstra, memo, lcm, ...
 import { lines } from "#lib"
 
-const parseInput = (rawInput: string) => lines(rawInput)
+const parseInput = (rawInput: string) => {
+  return lines(rawInput)
+}
 
 const part1 = (rawInput: string) => {
   const input = parseInput(rawInput)
