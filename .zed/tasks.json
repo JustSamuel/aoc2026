@@ -1,0 +1,36 @@
+[
+  {
+    // Run the day of the open file (src/day05/index.ts -> pnpm start 5).
+    // The runner watches and reruns on save, so start it once per day.
+    "label": "AoC: run day",
+    "command": "pnpm start \"$(basename \"$ZED_DIRNAME\" | sed -E 's/^day0*//')\"",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "reveal": "always",
+    "save": "current"
+  },
+  {
+    "label": "AoC: typecheck",
+    "command": "pnpm typecheck",
+    "reveal": "always",
+    "save": "all"
+  },
+  {
+    "label": "AoC: test runner and lib",
+    "command": "pnpm test",
+    "reveal": "always",
+    "save": "all"
+  },
+  {
+    "label": "AoC: format",
+    "command": "pnpm format",
+    "reveal": "no_focus",
+    "hide": "on_success"
+  },
+  {
+    "label": "AoC: update README badges",
+    "command": "pnpm readme",
+    "reveal": "no_focus",
+    "hide": "on_success"
+  }
+]

@@ -95,3 +95,10 @@ test("formatDuration", () => {
   assert.equal(formatDuration(90_061_000), "1d 1h 1m 1s")
   assert.equal(formatDuration(1_500), "2s")
 })
+
+test("parseWait reads waits written in digits", () => {
+  assert.equal(parseWait("please wait 5 minutes before trying again"), 3e5)
+  assert.equal(parseWait("please wait 1 hour"), 36e5)
+  assert.equal(parseWait("please wait one minute"), 6e4)
+  assert.equal(parseWait("You have 1h 4m 32s left to wait"), 3_872_000)
+})

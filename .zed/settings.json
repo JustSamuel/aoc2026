@@ -1,0 +1,6 @@
+{
+  // AoC is a no-AI event: keep predictions and the agent out of the way here.
+  "show_edit_predictions": false,
+  "agent": { "enabled": false },
+  "file_scan_exclusions": ["**/.git", "**/node_modules", "**/.DS_Store"]
+}

@@ -1,5 +1,5 @@
 import { submitAnswer } from "./api.ts"
-import { saveConfig, type Config } from "./config.ts"
+import { updateConfig, type Config } from "./config.ts"
 import { updateReadme } from "./readme.ts"
 import { formatDuration, paint } from "./util.ts"
 
@@ -56,8 +56,7 @@ export const sendPart = async (
     return false
   }
   if (config.blockedUntil !== undefined) {
-    delete config.blockedUntil
-    saveConfig(config)
+    updateConfig(config, (c) => delete c.blockedUntil)
   }
 
   let answer = state.result
@@ -103,23 +102,31 @@ export const sendPart = async (
       answer,
     )
 
+    const partOf = (c: Config) => c.days[day - 1][`part${part}`]
+    const output = state.result
+
     if (status === "solved") {
-      state.solved = true
-      state.result = answer
-      delete config.blockedUntil
-      saveConfig(config)
+      updateConfig(config, (c) => {
+        Object.assign(partOf(c), {
+          solved: true,
+          accepted: output,
+          result: answer,
+        })
+        delete c.blockedUntil
+      })
       updateReadme()
       return true
     }
 
-    if (status === "wrong" && !state.attempts.includes(answer)) {
-      state.attempts.push(answer)
-    }
-    if (waitMs > 0) {
-      config.blockedUntil = Date.now() + waitMs
-    }
     if (status === "wrong" || waitMs > 0) {
-      saveConfig(config)
+      const blockedUntil = Date.now() + waitMs
+      updateConfig(config, (c) => {
+        const { attempts } = partOf(c)
+        if (status === "wrong" && !attempts.includes(answer)) {
+          attempts.push(answer)
+        }
+        if (waitMs > 0) c.blockedUntil = blockedUntil
+      })
     }
 
     return false

@@ -1,8 +1,11 @@
 import fs from "node:fs"
 import path from "node:path"
-import { readConfig, saveConfig } from "./config.ts"
+import { readConfig, saveConfig, type PartState } from "./config.ts"
+import { dropDbg, flushDbg, setLogFile, startCapture } from "./dbg.ts"
 import { autoSend } from "./send.ts"
 import { dedent, paint, toFixed } from "./util.ts"
+
+export { dbg } from "./dbg.ts"
 
 type Answer = string | number | bigint | void
 type Solution = (input: string) => Answer | Promise<Answer>
@@ -27,6 +30,8 @@ export type Solutions = {
   onlyTests?: boolean
   /** Run the real input even when a test fails. Default: false. */
   runInputOnFailure?: boolean
+  /** Stop at the first failing test, also across parts. Default: true. */
+  failFast?: boolean
 }
 
 /** Answers are sent as text, so 6 and "6" are the same answer. */
@@ -34,30 +39,63 @@ export const sameAnswer = (result: Answer, expected: Answer) =>
   String(result) === String(expected)
 
 /** Returns true when every test passes. */
-const runTests = async (part: Part, num: 1 | 2, trim: boolean) => {
+const runTests = async (
+  part: Part,
+  num: 1 | 2,
+  trim: boolean,
+  failFast: boolean,
+) => {
   let allPassed = true
 
   for (const [i, { name, input, expected }] of (part.tests ?? []).entries()) {
-    const result = await part.solution(trim ? dedent(input) : input)
     const label = `Part ${num}, test ${i + 1}${name ? `, ${name}` : ""}`
 
+    startCapture(false, label)
+    let result: Answer
+    try {
+      result = await part.solution(trim ? dedent(input) : input)
+    } catch (error) {
+      flushDbg()
+      console.log(paint("red", `✘ ${label}`))
+      throw error
+    }
+
     if (sameAnswer(result, expected)) {
+      dropDbg()
       console.log(paint("green", `✔ ${label}`))
     } else {
+      flushDbg()
       console.log(paint("red", `✘ ${label}`))
       console.log("\n  Result:  ", result)
       console.log("  Expected:", expected, "\n")
       allPassed = false
+      if (failFast) break
     }
   }
 
   return allPassed
 }
 
-const runPart = async (part: Part, num: 1 | 2, input: string) => {
+/** `dbg` prints live until the part has an accepted answer to compare with. */
+const runPart = async (
+  part: Part,
+  num: 1 | 2,
+  input: string,
+  accepted?: string,
+) => {
+  startCapture(accepted === undefined, `Part ${num}`)
   const t0 = performance.now()
-  const result = await part.solution(input)
+  let result: Answer
+  try {
+    result = await part.solution(input)
+  } catch (error) {
+    flushDbg()
+    throw error
+  }
   const time = performance.now() - t0
+
+  if (result !== undefined && String(result) === accepted) dropDbg()
+  else flushDbg()
 
   if (!["string", "number", "bigint", "undefined"].includes(typeof result)) {
     console.log(
@@ -80,6 +118,20 @@ const runPart = async (part: Part, num: 1 | 2, input: string) => {
   return { result: result === undefined ? null : String(result), time }
 }
 
+/**
+ * Forgets the unsolved answers of the last run, so a failed, crashed or killed
+ * run leaves nothing stale to send.
+ */
+const clearResults = (day: number) => {
+  const config = readConfig()
+
+  for (const part of Object.values(config.days[day - 1])) {
+    if (!part.solved) Object.assign(part, { result: null, time: null })
+  }
+
+  saveConfig(config)
+}
+
 /** Runs the solutions of the day whose `dayXX/index.ts` calls this. */
 const run = async (solutions: Solutions, inputFile?: string) => {
   const entry = inputFile ?? process.argv[1]
@@ -98,10 +150,19 @@ const run = async (solutions: Solutions, inputFile?: string) => {
   const day = Number(dayMatch[1])
   const trim = solutions.trimTestInputs ?? true
 
-  const testsPassed = [
-    solutions.part1 ? await runTests(solutions.part1, 1, trim) : true,
-    solutions.part2 ? await runTests(solutions.part2, 2, trim) : true,
-  ].every(Boolean)
+  const failFast = solutions.failFast ?? true
+
+  setLogFile(path.join(path.dirname(entry), "output.log"))
+  clearResults(day)
+
+  const passed1 = solutions.part1
+    ? await runTests(solutions.part1, 1, trim, failFast)
+    : true
+  const passed2 =
+    solutions.part2 && !(failFast && !passed1)
+      ? await runTests(solutions.part2, 2, trim, failFast)
+      : true
+  const testsPassed = passed1 && passed2
 
   if (solutions.onlyTests) return
 
@@ -123,8 +184,16 @@ const run = async (solutions: Solutions, inputFile?: string) => {
   }
 
   const input = fs.readFileSync(file, "utf8")
-  const out1 = solutions.part1 && (await runPart(solutions.part1, 1, input))
-  const out2 = solutions.part2 && (await runPart(solutions.part2, 2, input))
+  const before = readConfig().days[day - 1]
+  const accepted = ({ solved, accepted }: PartState) =>
+    solved ? accepted : undefined
+
+  const out1 =
+    solutions.part1 &&
+    (await runPart(solutions.part1, 1, input, accepted(before.part1)))
+  const out2 =
+    solutions.part2 &&
+    (await runPart(solutions.part2, 2, input, accepted(before.part2)))
 
   const total = (out1?.time ?? 0) + (out2?.time ?? 0)
   console.log(paint("gray", `\nTotal: ${toFixed(total)}ms`))

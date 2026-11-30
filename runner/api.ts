@@ -98,25 +98,21 @@ const WORDS = [
 ]
 const UNIT_MS: Record<string, number> = { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }
 
-/** Parses "4m 32s left to wait" or "wait one minute" into ms. */
+/** Parses "4m 32s left to wait", "wait one minute" or "wait 5 minutes" into ms. */
 export const parseWait = (info: string) => {
-  const spelled = info.match(
-    new RegExp(`(${WORDS.join("|")}) (second|minute|hour|day)`),
+  const waits = info.matchAll(
+    new RegExp(
+      `\\b(\\d+|${WORDS.join("|")})\\s*(second|minute|hour|day|[smhd]\\b)`,
+      "g",
+    ),
   )
-  if (spelled) {
-    return (WORDS.indexOf(spelled[1]) + 1) * UNIT_MS[spelled[2][0]]
+
+  let ms = 0
+  for (const [, amount, unit] of waits) {
+    ms += (Number(amount) || WORDS.indexOf(amount) + 1) * UNIT_MS[unit[0]]
   }
 
-  const numeric = info.match(/\d+\s*[smhd]\b/g)
-  if (numeric) {
-    return numeric.reduce(
-      (ms, chunk) =>
-        ms + Number.parseInt(chunk) * UNIT_MS[chunk.trim().slice(-1)],
-      0,
-    )
-  }
-
-  return 0
+  return ms
 }
 
 export const submitAnswer = async (

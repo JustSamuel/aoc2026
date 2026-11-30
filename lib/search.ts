@@ -1,6 +1,6 @@
 import { MinHeap } from "./heap.ts"
 
-type SearchOptions<N> = {
+export type SearchOptions<N> = {
   /** Stop as soon as a node passes this check. */
   goal?: (node: N) => boolean
   /** Identity of a node for the visited set. Default: String(node). */

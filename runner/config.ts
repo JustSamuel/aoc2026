@@ -5,6 +5,8 @@ const CONFIG_FILE = ".aocrunner.json"
 export type PartState = {
   solved: boolean
   result: string | null
+  /** The run output that was accepted. Typed text may differ for art. */
+  accepted?: string
   attempts: string[]
   time: number | null
 }
@@ -22,6 +24,17 @@ export const readConfig = (): Config =>
 
 export const saveConfig = (config: Config) =>
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2) + "\n")
+
+/**
+ * Applies a change to `config` and to a fresh read of the file, then saves the
+ * latter. Use it after waiting on something, so newer results are not lost.
+ */
+export const updateConfig = (config: Config, change: (c: Config) => void) => {
+  change(config)
+  const latest = readConfig()
+  change(latest)
+  saveConfig(latest)
+}
 
 /**
  * Stars earned on a given day (0-based index).

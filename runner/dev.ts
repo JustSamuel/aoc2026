@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { spawn, type ChildProcess } from "node:child_process"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -142,7 +143,12 @@ const dev = async (dayArg: string | undefined) => {
 
     const proc = spawn(process.execPath, [entry], {
       stdio: ["ignore", "inherit", "inherit", "ipc"],
-      env: { ...process.env, AOC_AUTOSUBMIT: "1" },
+      env: {
+        ...process.env,
+        AOC_AUTOSUBMIT: "1",
+        // Caches the compiled runner and lib files between runs.
+        NODE_COMPILE_CACHE: path.join(os.tmpdir(), "aoc-compile-cache"),
+      },
     })
     child = proc
 
@@ -223,13 +229,25 @@ const dev = async (dayArg: string | undefined) => {
   // Commands run one at a time, in the order they were typed.
   let queue = Promise.resolve()
 
-  rl.on("line", (line) => {
+  const enqueue = (command: string) => {
+    busy = true
     queue = queue.then(async () => {
-      busy = true
-      const showPrompt = await handle(line)
+      const showPrompt = await handle(command)
       busy = false
       if (showPrompt) idle()
     })
+  }
+
+  rl.on("line", (line) => enqueue(line))
+
+  // In a terminal a single key is a command, no Enter needed. Keys are
+  // ignored while a command runs, so typing an answer still works.
+  process.stdin.on("keypress", (_chunk, k) => {
+    if (busy || !k || k.ctrl || k.meta || !/^[fskrhqc]$/i.test(k.sequence ?? "")) {
+      return
+    }
+    rl.write(null, { ctrl: true, name: "u" })
+    enqueue(k.sequence)
   })
   rl.on("close", () => queue.then(() => process.exit(0)))
 

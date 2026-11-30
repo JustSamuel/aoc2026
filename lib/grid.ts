@@ -89,6 +89,38 @@ export class Grid<T = string> {
     )
   }
 
+  /**
+   * Builds a grid from a set of points, cropped to their bounding box.
+   * Each point is stamped with `value`; everything else is `blank`.
+   * Coordinates are shifted so the smallest x and y present become (0, 0).
+   *
+   * Use it for dot maps (folded paper, visited cells, ...):
+   *
+   *   Grid.fromPoints(points, { value: "#" }).toString()
+   */
+  static fromPoints<T = string>(
+    points: Iterable<Point>,
+    {
+      value = "#" as unknown as T,
+      blank = " " as unknown as T,
+    }: { value?: T; blank?: T } = {},
+  ): Grid<T> {
+    const ps = [...points]
+    if (ps.length === 0) return new Grid<T>([])
+
+    const xs = ps.map(([x]) => x)
+    const ys = ps.map(([, y]) => y)
+    const minX = Math.min(...xs)
+    const minY = Math.min(...ys)
+    const grid = Grid.filled(
+      Math.max(...xs) - minX + 1,
+      Math.max(...ys) - minY + 1,
+      blank,
+    )
+    for (const [x, y] of ps) grid.set([x - minX, y - minY], value)
+    return grid
+  }
+
   get width() {
     return this.cells[0]?.length ?? 0
   }
@@ -198,4 +230,38 @@ export class Grid<T = string> {
       )
       .join("\n")
   }
+}
+
+/** The bounding box of a set of points: minX, minY, maxX, maxY. */
+export const bounds = (points: Iterable<Point>) => {
+  const ps = [...points]
+  const xs = ps.map(([x]) => x)
+  const ys = ps.map(([, y]) => y)
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  }
+}
+
+/**
+ * Renders a set of points as a compact text grid, cropped to their bounding
+ * box. Points become `on`, gaps become `off`, and rows are joined with no
+ * separator — ideal for reading folded-paper letters:
+ *
+ *   console.error(showPoints(points))
+ */
+export const showPoints = (
+  points: Iterable<Point>,
+  { on = "#", off = ".", pad = 0 } = {},
+) => {
+  const ps = [...points]
+  if (ps.length === 0) return ""
+  const { minX, minY, maxX, maxY } = bounds(ps)
+  const width = maxX - minX + 1 + pad * 2
+  const height = maxY - minY + 1 + pad * 2
+  const rows = Array.from({ length: height }, () => Array(width).fill(off))
+  for (const [x, y] of ps) rows[y - minY + pad][x - minX + pad] = on
+  return rows.map((row) => row.join("")).join("\n")
 }

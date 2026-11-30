@@ -5,7 +5,7 @@ import http from "node:http"
 import os from "node:os"
 import path from "node:path"
 import { readConfig, saveConfig, type Config } from "./config.ts"
-import run from "./index.ts"
+import run, { dbg } from "./index.ts"
 import { autoSend, sendPart } from "./send.ts"
 
 let body = ""
@@ -19,13 +19,18 @@ const part = (result: string | null = null) => ({
   time: null,
 })
 
-const makeConfig = (p1: string | null, p2: string | null = null): Config => ({
-  year: 2026,
-  days: Array.from({ length: 12 }, (_, i) => ({
-    part1: part(i === 0 ? p1 : null),
-    part2: part(i === 0 ? p2 : null),
-  })),
-})
+/** Also saved, since the runner always has the config on disk. */
+const makeConfig = (p1: string | null, p2: string | null = null): Config => {
+  const config = {
+    year: 2026,
+    days: Array.from({ length: 12 }, (_, i) => ({
+      part1: part(i === 0 ? p1 : null),
+      part2: part(i === 0 ? p2 : null),
+    })),
+  }
+  saveConfig(config)
+  return config
+}
 
 before(async () => {
   process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "aoc-send-")))
@@ -204,6 +209,36 @@ describe("run() autosubmit", () => {
     assert.equal(readConfig().days[0].part1.solved, true)
   })
 
+  test("stops after the first failing test, also across parts", async () => {
+    const calls: string[] = []
+    const part = (tag: string) => ({
+      solution: (i: string) => {
+        calls.push(tag + i)
+        return "0"
+      },
+      tests: [
+        { input: "a", expected: "1" },
+        { input: "b", expected: "1" },
+      ],
+    })
+    const log = console.log
+    console.log = () => {}
+    try {
+      await run({ part1: part("1"), part2: part("2"), onlyTests: true }, "src/day01/input.txt")
+      assert.deepEqual(calls, ["1a"])
+      calls.length = 0
+      await run({
+        part1: part("1"),
+        part2: part("2"),
+        onlyTests: true,
+        failFast: false,
+      }, "src/day01/input.txt")
+      assert.deepEqual(calls, ["1a", "1b", "2a", "2b"])
+    } finally {
+      console.log = log
+    }
+  })
+
   test("does not submit when a test fails", async () => {
     await runDay("7", "8")
     assert.equal(requests, 0)
@@ -229,5 +264,171 @@ describe("run() autosubmit", () => {
   test("does not submit outside the dev runner", async () => {
     await runDay("7", "7", false)
     assert.equal(requests, 0)
+  })
+})
+
+describe("run() dbg output", () => {
+  const logged = async (
+    answer: string,
+    expected: string,
+    accepted?: string,
+    fail?: "throw",
+  ) => {
+    const input = path.join(process.cwd(), "src", "day01", "input.txt")
+    fs.mkdirSync(path.dirname(input), { recursive: true })
+    fs.writeFileSync(input, "data")
+    const config = makeConfig(null)
+    if (accepted !== undefined) {
+      Object.assign(config.days[0].part1, { solved: true, accepted })
+    }
+    saveConfig(config)
+
+    const out: string[] = []
+    const { log, error, dir } = console
+    console.log = console.dir = () => {}
+    console.error = (s: string) => out.push(s)
+    try {
+      await run(
+        {
+          part1: {
+            solution: (i) => {
+              dbg(`saw ${i}`)
+              if (fail && i === "data") throw new Error("boom")
+              return answer
+            },
+            tests: [{ input: "x", expected }],
+          },
+        },
+        input,
+      )
+    } catch (e) {
+      if (!fail) throw e
+    } finally {
+      Object.assign(console, { log, error, dir })
+    }
+    return out
+  }
+
+  test("passing test is quiet, unaccepted real input prints", async () => {
+    assert.deepEqual(await logged("7", "7"), ["saw data"])
+  })
+
+  test("failing test prints", async () => {
+    assert.deepEqual(await logged("7", "8"), ["saw x"])
+  })
+
+  test("accepted part with the same answer is quiet", async () => {
+    assert.deepEqual(await logged("7", "7", "7"), [])
+  })
+
+  test("accepted part with a different answer prints", async () => {
+    assert.deepEqual(await logged("7", "7", "9"), ["saw data"])
+  })
+
+  test("accepted part that throws prints", async () => {
+    assert.deepEqual(await logged("7", "7", "7", "throw"), ["saw data"])
+  })
+})
+
+test("an accepted answer is remembered as the run output", async () => {
+  const config = makeConfig("#.#\n.#.")
+  body = "That's the right answer!"
+  await sendPart(config, 1, 1, { promptAnswer: async () => "ABC" })
+  assert.equal(readConfig().days[0].part1.accepted, "#.#\n.#.")
+})
+
+describe("run() output order", () => {
+  /** stdout and stderr lines of one day, in the order they were printed. */
+  const printed = async (expected: string, accepted?: string) => {
+    const input = path.join(process.cwd(), "src", "day01", "input.txt")
+    fs.mkdirSync(path.dirname(input), { recursive: true })
+    fs.writeFileSync(input, "data")
+    const config = makeConfig(null)
+    if (accepted !== undefined) {
+      Object.assign(config.days[0].part1, { solved: true, accepted })
+    }
+    saveConfig(config)
+
+    const out: string[] = []
+    const { log, error, dir } = console
+    console.log = console.error = console.dir = (...v: unknown[]) =>
+      out.push(v.join(" "))
+    try {
+      await run(
+        {
+          part1: {
+            solution: () => (dbg("LOG"), "7"),
+            tests: [{ input: "x", expected }],
+          },
+        },
+        input,
+      )
+    } finally {
+      Object.assign(console, { log, error, dir })
+    }
+    return out.join("\n")
+  }
+
+  test("a failing test logs before its verdict", async () => {
+    assert.match(await printed("8"), /LOG[^]*✘[^]*Result[^]*Expected/)
+  })
+
+  test("a changed accepted answer logs before the part", async () => {
+    assert.match(await printed("7", "9"), /✔[^]*LOG[^]*Part 1 /)
+  })
+})
+
+test("a run that finishes during a send keeps its result", async () => {
+  const config = makeConfig("1")
+  body = "That's the right answer!"
+
+  const sending = sendPart(config, 1, 1)
+  const newer = readConfig()
+  newer.days[0].part2.result = "newer"
+  saveConfig(newer)
+  await sending
+
+  assert.equal(readConfig().days[0].part2.result, "newer")
+  assert.equal(readConfig().days[0].part1.solved, true)
+})
+
+describe("run() stale answers", () => {
+  const input = () => path.join(process.cwd(), "src", "day01", "input.txt")
+  const failing = { solution: () => "2", tests: [{ input: "x", expected: "9" }] }
+
+  const runQuietly = async (solutions: Parameters<typeof run>[0]) => {
+    fs.mkdirSync(path.dirname(input()), { recursive: true })
+    fs.writeFileSync(input(), "data")
+    const log = console.log
+    console.log = () => {}
+    try {
+      await run(solutions, input())
+    } finally {
+      console.log = log
+    }
+  }
+
+  test("failing tests clear the unsolved answer", async () => {
+    makeConfig("old")
+    await runQuietly({ part1: failing })
+    assert.equal(readConfig().days[0].part1.result, null)
+  })
+
+  test("a crash clears the unsolved answer", async () => {
+    makeConfig("old")
+    const crash = () => {
+      throw new Error("boom")
+    }
+    await assert.rejects(runQuietly({ part1: { solution: crash } }), /boom/)
+    assert.equal(readConfig().days[0].part1.result, null)
+  })
+
+  test("a solved part keeps its result and time", async () => {
+    const config = makeConfig("42")
+    Object.assign(config.days[0].part1, { solved: true, time: 5 })
+    saveConfig(config)
+    await runQuietly({ part1: failing })
+    assert.equal(readConfig().days[0].part1.result, "42")
+    assert.equal(readConfig().days[0].part1.time, 5)
   })
 })

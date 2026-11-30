@@ -31,9 +31,32 @@ export const range = (start: number, end?: number, step = 1) => {
   return out
 }
 
+/** Yields every ordering of the values. 7 items is 5040 permutations. */
+export function* perms<T>(values: Iterable<T>): Generator<T[]> {
+  const arr = [...values]
+  if (arr.length <= 1) {
+    yield arr
+    return
+  }
+  for (let i = 0; i < arr.length; i++) {
+    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)]
+    for (const p of perms(rest)) yield [arr[i], ...p]
+  }
+}
+
 /** Counts how often each value occurs. */
 export const counter = <T>(values: Iterable<T>) => {
   const counts = new Map<T, number>()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
   return counts
 }
+
+/**
+ * A counter's [value, count] entries as an array, sorted by count, highest
+ * first by default. Change the sort with `compare`, e.g. by value instead:
+ * sortedEntries(c, (a, b) => (a[0] < b[0] ? -1 : 1)).
+ */
+export const sortedEntries = <T>(
+  counts: ReadonlyMap<T, number>,
+  compare: (a: [T, number], b: [T, number]) => number = (a, b) => b[1] - a[1],
+) => [...counts].sort(compare)
