@@ -9,7 +9,7 @@
 <!--SOLUTIONS-->
 
 [![Day 01](https://badgen.net/badge/01/%E2%98%85%E2%98%85/green)](src/day01)
-![Day 02](https://badgen.net/badge/02/%E2%98%86%E2%98%86/gray)
+[![Day 02](https://badgen.net/badge/02/%E2%98%85%E2%98%85/green)](src/day02)
 ![Day 03](https://badgen.net/badge/03/%E2%98%86%E2%98%86/gray)
 ![Day 04](https://badgen.net/badge/04/%E2%98%86%E2%98%86/gray)
 ![Day 05](https://badgen.net/badge/05/%E2%98%86%E2%98%86/gray)
@@ -54,8 +54,8 @@ The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](
 
 | Day | Part 1 | Part 2 | Both |
 | --: | -----: | -----: | ---: |
-| 01 | 0.56 ms | 0.53 ms | 1.089 ms |
-| 02 | - | - | - |
+| 01 | 0.648 ms | 0.362 ms | 1.01 ms |
+| 02 | 0.04 ms | 0.212 ms | 0.252 ms |
 | 03 | - | - | - |
 | 04 | - | - | - |
 | 05 | - | - | - |
@@ -67,6 +67,6 @@ The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](
 | 11 | - | - | - |
 | 12 | - | - | - |
 
-**Stars:** 2/24 · **Total time:** 1.089 ms
+**Stars:** 4/24 · **Total time:** 1.262 ms
 
 <!--/RESULTS-->

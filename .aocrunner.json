@@ -3,30 +3,34 @@
   "days": [
     {
       "part1": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "64195560",
         "attempts": [],
-        "time": null
+        "time": 0.6482080000000039,
+        "accepted": "64195560"
       },
       "part2": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "294123312",
         "attempts": [],
-        "time": null
+        "time": 0.36154100000000255,
+        "accepted": "294123312"
       }
     },
     {
       "part1": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "3926",
         "attempts": [],
-        "time": null
+        "time": 0.031125000000002956,
+        "accepted": "3926"
       },
       "part2": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "6259",
         "attempts": [],
-        "time": null
+        "time": 0.2100420000000014,
+        "accepted": "6259"
       }
     },
     {
