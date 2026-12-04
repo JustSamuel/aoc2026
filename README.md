@@ -11,7 +11,7 @@
 [![Day 01](https://badgen.net/badge/01/%E2%98%85%E2%98%85/green)](src/day01)
 [![Day 02](https://badgen.net/badge/02/%E2%98%85%E2%98%85/green)](src/day02)
 [![Day 03](https://badgen.net/badge/03/%E2%98%85%E2%98%85/green)](src/day03)
-![Day 04](https://badgen.net/badge/04/%E2%98%86%E2%98%86/gray)
+[![Day 04](https://badgen.net/badge/04/%E2%98%85%E2%98%85/green)](src/day04)
 ![Day 05](https://badgen.net/badge/05/%E2%98%86%E2%98%86/gray)
 ![Day 06](https://badgen.net/badge/06/%E2%98%86%E2%98%86/gray)
 ![Day 07](https://badgen.net/badge/07/%E2%98%86%E2%98%86/gray)
@@ -56,8 +56,8 @@ The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](
 | --: | -----: | -----: | ---: |
 | 01 | 0.648 ms | 0.362 ms | 1.01 ms |
 | 02 | 0.041 ms | 0.218 ms | 0.259 ms |
-| 03 | 13.098 ms | 96.092 ms | 109.19 ms |
-| 04 | - | - | - |
+| 03 | 25.742 ms | 112.395 ms | 138.137 ms |
+| 04 | 1.115 ms | 1.007 ms | 2.121 ms |
 | 05 | - | - | - |
 | 06 | - | - | - |
 | 07 | - | - | - |
@@ -67,6 +67,6 @@ The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](
 | 11 | - | - | - |
 | 12 | - | - | - |
 
-**Stars:** 6/24 · **Total time:** 110.458 ms
+**Stars:** 8/24 · **Total time:** 141.527 ms
 
 <!--/RESULTS-->

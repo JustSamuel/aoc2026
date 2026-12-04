@@ -51,16 +51,20 @@
     },
     {
       "part1": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "7995",
         "attempts": [],
-        "time": null
+        "time": 0.7772920000000028,
+        "accepted": "7995"
       },
       "part2": {
-        "solved": false,
-        "result": null,
-        "attempts": [],
-        "time": null
+        "solved": true,
+        "result": "1813",
+        "attempts": [
+          "20000"
+        ],
+        "time": 0.2547909999999973,
+        "accepted": "1813"
       }
     },
     {
