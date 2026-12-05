@@ -69,16 +69,18 @@
     },
     {
       "part1": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "3040",
         "attempts": [],
-        "time": null
+        "time": 0.01287500000000108,
+        "accepted": "20946"
       },
       "part2": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "38466243",
         "attempts": [],
-        "time": null
+        "time": 6.475541999999997,
+        "accepted": "38466243"
       }
     },
     {
