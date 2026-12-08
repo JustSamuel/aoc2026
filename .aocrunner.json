@@ -119,16 +119,18 @@
     },
     {
       "part1": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "hrjmnmnfhrjdsnfm",
         "attempts": [],
-        "time": null
+        "time": 0.5943749999999994,
+        "accepted": "hrjmnmnfhrjdsnfm"
       },
       "part2": {
-        "solved": false,
-        "result": null,
+        "solved": true,
+        "result": "dsnfjrhjdsnfhrmj",
         "attempts": [],
-        "time": null
+        "time": 2.242457999999999,
+        "accepted": "dsnfjrhjdsnfhrmj"
       }
     },
     {
