@@ -1,4 +1,4 @@
-import { submitAnswer } from "./api.ts"
+import { collectFinalStar, submitAnswer } from "./api.ts"
 import { updateConfig, type Config } from "./config.ts"
 import { updateReadme } from "./readme.ts"
 import { formatDuration, paint } from "./util.ts"
@@ -6,6 +6,39 @@ import { formatDuration, paint } from "./util.ts"
 export type SendOptions = {
   auto?: boolean
   promptAnswer?: () => Promise<string>
+}
+
+/**
+ * The last day has one puzzle: its second star is a form the site shows once
+ * enough stars are collected. Nothing is typed, and it is never sent twice.
+ */
+const sendFinalStar = async (config: Config, day: number) => {
+  if (!config.days[day - 1].part1.solved) {
+    console.log(paint("yellow", "Part 1 is not solved yet, skipping part 2."))
+    return false
+  }
+
+  console.log(paint("gray", `Collecting the final star of day ${day}...`))
+
+  process.send?.("submitting")
+  try {
+    const status = await collectFinalStar(config.year, day)
+    if (status !== "solved") return false
+
+    console.log(paint(["bold", "green"], "Final star collected!"))
+    updateConfig(config, (c) => {
+      Object.assign(c.days[day - 1].part2, {
+        solved: true,
+        accepted: "final star",
+        result: "final star",
+      })
+      delete c.blockedUntil
+    })
+    updateReadme()
+    return true
+  } finally {
+    process.send?.("idle")
+  }
 }
 
 export const sendPart = async (
@@ -23,15 +56,7 @@ export const sendPart = async (
     return true
   }
 
-  if (part === 2 && day === lastDay) {
-    console.log(
-      paint(
-        "gray",
-        `Day ${day} has one puzzle. Collect the final star on the site.`,
-      ),
-    )
-    return false
-  }
+  if (part === 2 && day === lastDay) return sendFinalStar(config, day)
 
   if (part === 2 && !dayState.part1.solved) {
     console.log(paint("yellow", "Part 1 is not solved yet, skipping part 2."))
@@ -151,7 +176,12 @@ export const autoSend = async (
     ? await sendPart(config, day, 1, { auto: true })
     : dayState.part1.solved
 
-  if (solved1 && changed[2]) {
+  // The last day has no answer to compare, so its free star follows part 1
+  // the moment part 1 is accepted, and only then.
+  const isLast = day === config.days.length
+  const sendPart2 = isLast ? changed[1] : changed[2]
+
+  if (solved1 && sendPart2) {
     await sendPart(config, day, 2, { auto: true })
   }
 }

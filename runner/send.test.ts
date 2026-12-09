@@ -9,6 +9,11 @@ import run, { dbg } from "./index.ts"
 import { autoSend, sendPart } from "./send.ts"
 
 let body = ""
+/** The page served to GET requests; falls back to `body` when null. */
+let page: string | null = null
+/** The reply to a level 2 POST; falls back to `body` when null. */
+let level2: string | null = null
+let posts: string[] = []
 let requests = 0
 let server: http.Server
 
@@ -37,8 +42,18 @@ before(async () => {
   process.env.AOC_SESSION_KEY = "test"
   server = http.createServer((req, res) => {
     requests++
-    req.resume()
-    res.end(`<html><main><article>${body}</article></main></html>`)
+    let sent = ""
+    req.on("data", (c) => (sent += c))
+    req.on("end", () => {
+      if (req.method === "POST") posts.push(sent)
+      const text =
+        req.method === "GET" && page !== null
+          ? page
+          : sent.startsWith("level=2") && level2 !== null
+            ? level2
+            : body
+      res.end(`<html><main><article>${text}</article></main></html>`)
+    })
   })
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
   process.env.AOC_API = `http://127.0.0.1:${(server.address() as any).port}`
@@ -51,6 +66,10 @@ after(() => {
 beforeEach(() => {
   requests = 0
   body = ""
+  page = null
+  level2 = null
+  posts = []
+  delete process.env.AOC_DRY_RUN
 })
 
 test("a wrong answer is recorded and its wait time blocks the next send", async () => {
@@ -430,5 +449,145 @@ describe("run() stale answers", () => {
     await runQuietly({ part1: failing })
     assert.equal(readConfig().days[0].part1.result, "42")
     assert.equal(readConfig().days[0].part1.time, 5)
+  })
+})
+
+describe("the final star of the last day", () => {
+  const FORM = `<form method="post" action="12/answer"><input type="hidden" name="level" value="2"/><input type="hidden" name="answer" value="0"/><input type="submit" value="[Go]"/></form>`
+  const DONE = "Both parts of this puzzle are complete! They provide two gold stars: **"
+
+  /** Day 12 of 12 with part 1 ready to send. */
+  const lastDay = (p1: string | null = "ans") => {
+    const config = makeConfig(null)
+    config.days[11].part1.result = p1
+    saveConfig(config)
+    return config
+  }
+
+  test("posts the form fields once part 1 is accepted", async () => {
+    const config = lastDay()
+    page = FORM
+    body = "That's the right answer!"
+
+    await autoSend(config, 12, { 1: true, 2: false })
+
+    // part 1 answer, page read, final star post
+    assert.deepEqual(posts, ["level=1&answer=ans", "level=2&answer=0"])
+    assert.equal(config.days[11].part1.solved, true)
+    assert.equal(config.days[11].part2.solved, true)
+    assert.equal(readConfig().days[11].part2.solved, true)
+  })
+
+  test("part 1 already accepted on the site still triggers the star", async () => {
+    const config = lastDay("ans")
+    page = `Your puzzle answer was <code>ans</code>.${FORM}`
+    body = "You don't seem to be solving the right level. Did you already complete it?"
+    level2 = "That's the right answer!"
+
+    await autoSend(config, 12, { 1: true, 2: false })
+
+    assert.deepEqual(posts, ["level=1&answer=ans", "level=2&answer=0"])
+    assert.equal(config.days[11].part1.solved, true)
+    assert.equal(config.days[11].part2.solved, true)
+  })
+
+  test("a different accepted answer on the site is not treated as solved", async () => {
+    const config = lastDay("ans")
+    page = `Your puzzle answer was <code>other</code>.${FORM}`
+    body = "You don't seem to be solving the right level."
+
+    await autoSend(config, 12, { 1: true, 2: false })
+
+    assert.deepEqual(posts, ["level=1&answer=ans"])
+    assert.equal(config.days[11].part1.solved, false)
+  })
+
+  test("does nothing when part 1 is wrong", async () => {
+    const config = lastDay()
+    body = "That's not the right answer."
+
+    await autoSend(config, 12, { 1: true, 2: false })
+
+    assert.deepEqual(posts, ["level=1&answer=ans"])
+    assert.equal(config.days[11].part2.solved, false)
+  })
+
+  test("does not repeat when part 1 was solved in an earlier run", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    page = FORM
+
+    await autoSend(config, 12, { 1: false, 2: false })
+
+    assert.equal(requests, 0)
+  })
+
+  test("sending by hand collects it after part 1 is solved", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    page = FORM
+    body = "That's the right answer!"
+
+    assert.equal(await sendPart(config, 12, 2), true)
+    assert.deepEqual(posts, ["level=2&answer=0"])
+  })
+
+  test("without the form nothing is posted", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    page = "Get all the other stars first."
+
+    assert.equal(await sendPart(config, 12, 2), false)
+    assert.deepEqual(posts, [])
+    assert.equal(config.days[11].part2.solved, false)
+  })
+
+  test("an unexpected reply is checked against the page", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    body = "Merry Christmas!"
+
+    // The page shows the form on the first read, the finished day after.
+    let reads = 0
+    const original = server.listeners("request")[0] as http.RequestListener
+    server.removeAllListeners("request")
+    server.on("request", (req, res) => {
+      requests++
+      let sent = ""
+      req.on("data", (c) => (sent += c))
+      req.on("end", () => {
+        if (req.method === "POST") posts.push(sent)
+        const text =
+          req.method === "GET" ? (reads++ === 0 ? FORM : DONE) : body
+        res.end(`<html><main><article>${text}</article></main></html>`)
+      })
+    })
+    try {
+      assert.equal(await sendPart(config, 12, 2), true)
+      assert.deepEqual(posts, ["level=2&answer=0"])
+    } finally {
+      server.removeAllListeners("request")
+      server.on("request", original)
+    }
+  })
+
+  test("an already finished day is marked solved without posting", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    page = DONE
+
+    assert.equal(await sendPart(config, 12, 2), true)
+    assert.deepEqual(posts, [])
+  })
+
+  test("a dry run posts nothing", async () => {
+    const config = lastDay()
+    config.days[11].part1.solved = true
+    page = FORM
+    process.env.AOC_DRY_RUN = "1"
+
+    assert.equal(await sendPart(config, 12, 2), false)
+    assert.deepEqual(posts, [])
+    assert.equal(config.days[11].part2.solved, false)
   })
 })
