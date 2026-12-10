@@ -9,7 +9,7 @@ const parseInput = (rawInput: string) => {
 
 const part1 = (rawInput: string) => {
   const input = parseInput(rawInput)
-
+  dbg(input)
   return
 }
 
@@ -22,10 +22,12 @@ const part2 = (rawInput: string) => {
 run({
   part1: {
     tests: [
-      // {
-      //   input: ``,
-      //   expected: "",
-      // },
+      {
+        input: `
+
+        `,
+        expected: "",
+      },
     ],
     solution: part1,
   },
