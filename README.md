@@ -19,7 +19,7 @@
 [![Day 09](https://badgen.net/badge/09/%E2%98%85%E2%98%85/green)](src/day09)
 [![Day 10](https://badgen.net/badge/10/%E2%98%85%E2%98%85/green)](src/day10)
 [![Day 11](https://badgen.net/badge/11/%E2%98%85%E2%98%85/green)](src/day11)
-![Day 12](https://badgen.net/badge/12/%E2%98%86%E2%98%86/gray)
+[![Day 12](https://badgen.net/badge/12/%E2%98%85%E2%98%85/green)](src/day12)
 
 <!--/SOLUTIONS-->
 
@@ -65,8 +65,8 @@ The runner lives in [`runner/`](runner). It is a trimmed rewrite of [aocrunner](
 | 09 | 106.119 ms | 27948.155 ms | 28054.274 ms |
 | 10 | 21.838 ms | 1761.676 ms | 1783.513 ms |
 | 11 | 0.079 ms | 208.38 ms | 208.459 ms |
-| 12 | - | - | - |
+| 12 | 429.683 ms | - | 429.683 ms |
 
-**Stars:** 22/24 · **Total time:** 31288.124 ms
+**Stars:** 24/24 · **Total time:** 31717.807 ms
 
 <!--/RESULTS-->
